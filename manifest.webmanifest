@@ -1,8 +1,8 @@
 {
-  "name": "Lista dal Frigo",
-  "short_name": "Frigo",
-  "description": "La lista della spesa dalla foto del frigo, divisa per negozio.",
-  "lang": "it",
+  "name": "Fridge List",
+  "short_name": "Fridge",
+  "description": "Your grocery list from a photo of the fridge, split by shop.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-# Lista dal Frigo
+# Fridge List (Lista dal Frigo)
 
 Web app per il telefono: fotografi frigo, freezer e dispensa, e Claude confronta le foto con le scorte abituali di casa e prepara la lista della spesa divisa per negozio (Amazon Fresh, Ametller Origen e Herbolario Navarro tramite Glovo).
 
