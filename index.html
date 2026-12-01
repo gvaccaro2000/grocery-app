@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f7a5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Frigo">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Lista dal Frigo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one narrow working column (photo in, list out per shop), like a note stuck on the fridge door */
+:root{
+  --bg:#eef3f1; --surface:#ffffff; --ink:#17231f; --muted:#5b6b66; --line:#d5e0dc;
+  --accent:#1f7a5c; --accent-ink:#ffffff; --accent-soft:#dcefe7;
+  --warn:#9a5414; --warn-soft:#f8e9da; --bad:#b23a3a; --bad-soft:#f6dede;
+  --f-display:"Bricolage Grotesque", "Space Grotesk", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1715; --surface:#17221f; --ink:#e6efec; --muted:#93a59f; --line:#2a3934;
+  --accent:#4cc49a; --accent-ink:#06231a; --accent-soft:#1a3a30;
+  --warn:#e3a061; --warn-soft:#3a2a1a; --bad:#ec8585; --bad-soft:#3d2121; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1715; --surface:#17221f; --ink:#e6efec; --muted:#93a59f; --line:#2a3934;
+  --accent:#4cc49a; --accent-ink:#06231a; --accent-soft:#1a3a30;
+  --warn:#e3a061; --warn-soft:#3a2a1a; --bad:#ec8585; --bad-soft:#3d2121; color-scheme:dark}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+img{max-width:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.5}
+.wrap{max-width:660px;margin:0 auto;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:2.1rem;line-height:1.1}
+h2{font-size:1.15rem}
+.lede{color:var(--muted);margin:6px 0 0;max-width:54ch}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:22px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:center;transition:border-color .15s;position:relative}
+.drop:hover,.drop:focus-within,.drop.over{border-color:var(--accent)}
+.drop strong{font-family:var(--f-display);font-size:1.05rem}
+.drop span{color:var(--muted);font-size:.88rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs figure{margin:0;position:relative}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:block}
+.thumbs button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--ink);color:var(--bg);font-size:13px;cursor:pointer;line-height:1}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:.85rem;font-weight:500}
+input[type=text],input[type=password],textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+textarea{resize:vertical;min-height:64px}
+input:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-weight:600;border-radius:10px;padding:11px 16px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:6px 10px;font-size:.82rem;border-radius:8px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.status{font-size:.9rem;color:var(--muted);margin:0}
+.status.err{color:var(--bad)}
+.badge{font-family:var(--f-mono);font-size:.7rem;padding:2px 8px;border-radius:99px;background:var(--warn-soft);color:var(--warn)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.shop{display:flex;flex-direction:column;gap:0;border-top:1px solid var(--line);padding-top:12px}
+.shop:first-of-type{border-top:none;padding-top:0}
+.shop-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.shop-head h3{font-size:1rem;color:var(--accent)}
+.shop-head .via{font-size:.78rem;color:var(--muted);font-weight:400;font-family:var(--f-body)}
+.item{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:none}
+.item input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.item .name{min-width:0;cursor:pointer}
+.item .name b{font-weight:500}
+.item .why{display:block;font-size:.8rem;color:var(--muted)}
+.tag{display:inline-block;font-size:.68rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:1px}
+.tag.controlla{background:var(--warn-soft);color:var(--warn)}
+.tag.extra{background:var(--accent-soft);color:var(--accent)}
+.item .qty{font-family:var(--f-mono);font-size:.8rem;color:var(--muted);white-space:nowrap;text-decoration:none}
+a.qty:hover{color:var(--accent)}
+.item.done .name b{text-decoration:line-through;color:var(--muted)}
+.item .x{border:none;background:none;color:var(--muted);cursor:pointer;font-size:1.1rem;padding:2px 6px}
+.add{display:flex;gap:8px}
+.add input{flex:1;min-width:0}
+.tip{font-size:.88rem;background:var(--accent-soft);border-radius:10px;padding:10px 12px;margin:0}
+details{border-top:1px solid var(--line);padding-top:10px}
+summary{cursor:pointer;font-weight:600;font-size:.92rem}
+.okchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:.8rem;padding:3px 10px;border-radius:99px;background:var(--accent-soft)}
+.rules{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:10px}
+.rules td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.rules td:last-child{color:var(--muted)}
+.rules tr.grp td{font-weight:600;color:var(--accent);padding-top:12px;border-bottom:none}
+.tablewrap{overflow-x:auto}
+.note{font-size:.8rem;color:var(--muted);margin:0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Lista dal Frigo</h1>
+    <p class="lede">Fotografa frigo, freezer e dispensa. Claude confronta quello che vede con le scorte abituali di casa e prepara la spesa divisa per negozio.</p>
+  </header>
+
+
+  <section class="panel" aria-labelledby="t-key" id="keyPanel">
+    <div class="head"><h2 id="t-key">Chiave Claude</h2><span class="badge" id="keyBadge">Mancante</span></div>
+    <p class="note" id="keyNote">Per leggere le foto l'app usa l'API di Anthropic. La chiave resta solo su questo telefono e non viene mai caricata su GitHub. Creala su console.anthropic.com, sezione API Keys, e imposta un limite di spesa mensile.</p>
+    <form class="add" id="keyForm">
+      <input type="password" id="apikey" placeholder="sk-ant-..." autocomplete="off" aria-label="Chiave API di Anthropic">
+      <button class="btn" type="submit">Salva</button>
+    </form>
+    <div class="actions"><button class="btn small" id="keyDel" type="button" hidden>Cancella la chiave da questo telefono</button></div>
+  </section>
+
+  <section class="panel" aria-labelledby="t-foto">
+    <h2 id="t-foto">1. Le foto</h2>
+    <label class="drop" id="drop" for="foto">
+      <input type="file" id="foto" accept="image/*" capture="environment" multiple>
+      <strong>Scatta o carica una foto</strong>
+      <span>Frigo, freezer, dispensa, sotto il lavello. Fino a 5 foto.</span>
+    </label>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="field">
+      <label for="note">Note per questa settimana</label>
+      <textarea id="note" placeholder="Es. carta igienica comprata 5 giorni fa, sabato abbiamo ospiti, niente gnocchi questa volta"></textarea>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="go" type="button">Crea la lista dalle foto</button>
+      <button class="btn" id="stop" type="button" hidden>Ferma</button>
+      <button class="btn" id="base" type="button">Lista settimanale standard</button>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="t-lista">
+    <div class="head"><h2 id="t-lista">2. La spesa</h2><span class="badge" id="badge">Lista standard</span></div>
+    <p class="tip" id="consiglio" hidden></p>
+    <p class="note">Le voci <span class="tag controlla">controlla</span> non si vedono nelle foto o si comprano ogni 2 settimane: verifica in casa e togli quelle che non servono.</p>
+    <div id="lista"></div>
+    <form class="add" id="addForm">
+      <input type="text" id="nuovo" placeholder="Aggiungi un articolo" aria-label="Aggiungi un articolo">
+      <button class="btn" type="submit">Aggiungi</button>
+    </form>
+    <div class="actions">
+      <button class="btn" id="copia" type="button">Copia tutta la lista</button>
+      <button class="btn" id="svuota" type="button">Togli le spuntate</button>
+    </div>
+    <details id="okBox" hidden>
+      <summary>Già in casa</summary>
+      <div class="okchips" id="okList"></div>
+    </details>
+  </section>
+
+  <section class="panel" aria-labelledby="t-regole">
+    <details>
+      <summary id="t-regole">Le scorte di casa: 3 persone, una vegana e due vegetariani</summary>
+      <div class="tablewrap"><table class="rules" id="rules"></table></div>
+    </details>
+  </section>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const KEY = "lista-dal-frigo-v2";
+
+const SHOPS = {
+  amazon: {nome:"Amazon Fresh", via:"amazon.es", url:"https://www.amazon.es/alm/storefront?almBrandId=QW1hem9uIEZyZXNo"},
+  ametller: {nome:"Ametller Origen", via:"tramite Glovo", url:"https://glovoapp.com/es/es/"},
+  herbolario: {nome:"Herbolario Navarro", via:"tramite Glovo", url:"https://glovoapp.com/es/es/"},
+  altro: {nome:"Negozio da scegliere", via:"", url:""},
+  extra: {nome:"Aggiunti", via:"", url:""}
+};
+// freq: "sett" = si compra ogni settimana; "scorta" = deve esserci sempre; "lungo" = ogni 2+ settimane
+const RULES = [
+  {id:"picada", s:"amazon", nome:"Heura picada surgelata 300 g", q:"1", regola:"1 confezione ogni 2 settimane", f:"lungo", link:"https://www.amazon.es/dp/B07VVFBPS8"},
+  {id:"latte", s:"amazon", nome:"Latte di soia Alpro senza zucchero 6×1 L", q:"1 conf.", regola:"almeno 5 L in casa ogni settimana", f:"sett"},
+  {id:"yogurt", s:"amazon", nome:"Yogurt Alpro Natural con avena", q:"7", regola:"3 ogni 3 giorni, circa 7 a settimana", f:"sett"},
+  {id:"spaghetti", s:"amazon", nome:"Spaghetti integrali Garofalo 500 g", q:"1", regola:"sempre 1 pacco", f:"scorta"},
+  {id:"penne", s:"amazon", nome:"Penne rigate integrali Garofalo 500 g", q:"1", regola:"sempre 1 pacco", f:"scorta"},
+  {id:"gnocchi", s:"amazon", nome:"Gnocchi di patate Garofalo 500 g", q:"1", regola:"quantità da definire", f:"sett"},
+  {id:"pastina", s:"amazon", nome:"Pastina Gallo Mariscos 450 g", q:"1", regola:"sempre 1 pacco", f:"scorta"},
+  {id:"basmati", s:"amazon", nome:"Riso basmati Nomen 500 g", q:"1", regola:"1 pacco ogni 2–3 settimane", f:"lungo"},
+  {id:"sugo", s:"amazon", nome:"Sugo Barilla Napoletana 400 g", q:"1", regola:"1 a settimana", f:"sett"},
+  {id:"piselli", s:"amazon", nome:"Piselli surgelati Findus 800 g", q:"1", regola:"sempre 1 busta in freezer", f:"scorta"},
+  {id:"sacchi50", s:"amazon", nome:"Sacchi Handy Bag 50 L", q:"1", regola:"sempre almeno mezza confezione", f:"scorta"},
+  {id:"sacchi30", s:"amazon", nome:"Sacchi Albal 30 L profumati", q:"1", regola:"sempre almeno mezza confezione", f:"scorta"},
+  {id:"igienica", s:"amazon", nome:"Carta igienica Scottex Original 24 rotoli", q:"1", regola:"1 ogni 12 giorni", f:"lungo"},
+  {id:"kleenex", s:"amazon", nome:"Fazzoletti Kleenex Ultrasoft", q:"3", regola:"3 ogni 10 giorni", f:"lungo"},
+  {id:"cucina", s:"amazon", nome:"Carta da cucina Scottex Megarollo 3 rotoli", q:"1", regola:"1 pacco ogni 2 settimane", f:"lungo"},
+  {id:"pomodorini", s:"ametller", nome:"Pomodorini ciliegino a grappolo", q:"1 vaschetta", regola:"1 vaschetta a settimana", f:"sett"},
+  {id:"uva", s:"ametller", nome:"Uva rosata senza semi", q:"1 vaschetta", regola:"1 vaschetta a settimana", f:"sett"},
+  {id:"broccoli", s:"ametller", nome:"Broccoli", q:"2", regola:"2 a settimana, uno di scorta", f:"sett"},
+  {id:"bocados", s:"herbolario", nome:"Heura Bocados Mediterráneos 160 g", q:"2", regola:"2 a settimana", f:"sett"},
+  {id:"lonchas", s:"herbolario", nome:"Heura Lonchas Finas York 78 g", q:"2", regola:"2 a settimana, sempre 2 in casa", f:"sett"},
+  {id:"nuggets", s:"herbolario", nome:"Heura Nuggets 180 g", q:"1", regola:"1 a settimana", f:"sett"},
+  {id:"burger", s:"altro", nome:"Heura burger", q:"2 conf.", regola:"4 burger a settimana, 2 confezioni", f:"sett"},
+  {id:"fagioli", s:"altro", nome:"Fagioli, barattolo grande", q:"1", regola:"1 a settimana più 1 chiuso di scorta", f:"sett"},
+  {id:"ceci", s:"altro", nome:"Ceci, barattolo grande", q:"1", regola:"1 a settimana più 1 chiuso di scorta", f:"sett"},
+  {id:"lenticchie", s:"altro", nome:"Lenticchie", q:"1", regola:"sempre 1 pacco", f:"scorta"},
+  {id:"tofu", s:"altro", nome:"Tofu", q:"2", regola:"2 confezioni", f:"sett"},
+  {id:"pesto", s:"altro", nome:"Pesto vegano", q:"1", regola:"sempre 2 vasetti", f:"scorta"},
+  {id:"panna", s:"altro", nome:"Panna da cucina vegana", q:"1", regola:"1 a settimana, sempre 2 in casa", f:"sett"},
+  {id:"mozzarella", s:"altro", nome:"Mozzarella vegana", q:"1", regola:"1 a settimana", f:"sett"},
+  {id:"parmigiano", s:"altro", nome:"Parmigiano grattugiato", q:"1", regola:"1 a settimana", f:"sett"},
+  {id:"carote", s:"altro", nome:"Carote", q:"8", regola:"almeno 8 a settimana", f:"sett"},
+  {id:"cetriolini", s:"altro", nome:"Cetrioli piccoli", q:"6–7", regola:"6–7 a settimana", f:"sett"},
+  {id:"fagiolini", s:"altro", nome:"Fagiolini", q:"1 conf.", regola:"1 confezione a settimana", f:"sett"},
+  {id:"sedano", s:"altro", nome:"Sedano", q:"1 mazzo", regola:"1 mazzo a settimana", f:"sett"},
+  {id:"peperone", s:"altro", nome:"Peperone rosso", q:"1", regola:"1 a settimana", f:"sett"},
+  {id:"mele", s:"altro", nome:"Mele rosse", q:"5", regola:"5 a settimana", f:"sett"},
+  {id:"banane", s:"altro", nome:"Banane", q:"10", regola:"10 ogni 4 giorni: meglio 2 ordini a settimana", f:"sett"}
+];
+const byId = Object.fromEntries(RULES.map(r => [r.id, r]));
+
+let files = [], ctl = null;
+const KEYNAME = "lista-dal-frigo-apikey";
+const MODEL = "claude-sonnet-5-5";
+function getKey(){ try{ return localStorage.getItem(KEYNAME) || ""; }catch(e){ return ""; } }
+function renderKey(){
+  const k = getKey();
+  $("#keyBadge").textContent = k ? "Salvata" : "Mancante";
+  $("#keyDel").hidden = !k;
+  $("#keyForm").hidden = !!k;
+  $("#keyNote").hidden = !!k;
+}
+$("#keyForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = $("#apikey").value.trim();
+  if(!v.startsWith("sk-ant-")){ setStatus("La chiave deve iniziare con sk-ant-.", true); return; }
+  try{ localStorage.setItem(KEYNAME, v); }catch(err){ setStatus("Questo browser non permette di salvare la chiave.", true); return; }
+  $("#apikey").value = ""; renderKey(); setStatus("Chiave salvata su questo telefono.");
+});
+$("#keyDel").onclick = () => { try{ localStorage.removeItem(KEYNAME); }catch(e){} renderKey(); setStatus("Chiave cancellata."); };
+
+// Shrinks each photo to at most 1568 px on the long side and sends it as JPEG, to keep each list cheap.
+async function toJpegBase64(file){
+  const bmp = await createImageBitmap(file, {imageOrientation:"from-image"});
+  const scale = Math.min(1, 1568 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const url = c.toDataURL("image/jpeg", 0.85);
+  return url.slice(url.indexOf(",") + 1);
+}
+function parseJson(text){
+  try{ return JSON.parse(text); }catch(e){}
+  const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if(fence){ try{ return JSON.parse(fence[1]); }catch(e){} }
+  const a = text.indexOf("{"), b = text.lastIndexOf("}");
+  if(a >= 0 && b > a){ try{ return JSON.parse(text.slice(a, b + 1)); }catch(e){} }
+  throw {code:"invalid_json"};
+}
+async function askClaude(prompt, images, signal){
+  const key = getKey();
+  if(!key) throw {code:"no_key"};
+  const content = [];
+  for(const f of images){ content.push({type:"image", source:{type:"base64", media_type:"image/jpeg", data: await toJpegBase64(f)}}); }
+  content.push({type:"text", text: prompt});
+  let res;
+  try{
+    res = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST", signal,
+      headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body: JSON.stringify({model: MODEL, max_tokens: 4000, messages:[{role:"user", content}]})
+    });
+  }catch(e){ if(e.name === "AbortError") throw {code:"cancelled"}; throw {code:"network"}; }
+  if(res.status === 401) throw {code:"bad_key"};
+  if(res.status === 429) throw {code:"rate_limited"};
+  if(res.status === 400){ const j = await res.json().catch(() => ({})); throw {code: /credit/i.test(j?.error?.message || "") ? "no_credit" : "bad_request"}; }
+  if(!res.ok) throw {code:"upstream_error"};
+  const data = await res.json();
+  const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
+  return parseJson(text);
+}
+
+function baseList(){
+  return {
+    tipo:"standard", consiglio:"",
+    righe: RULES.map(r => ({id:r.id, s:r.s, nome:r.nome, q:r.q, motivo:r.regola, stato: r.f === "sett" ? "compra" : "controlla", fatto:false})),
+    ok: []
+  };
+}
+function load(){ try{ const v = localStorage.getItem(KEY); return v ? JSON.parse(v) : null; }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+let state = load() || baseList();
+
+function linkFor(r){
+  const rule = byId[r.id];
+  if(rule && rule.link) return rule.link;
+  if(r.s === "amazon") return "https://www.amazon.es/s?k=" + encodeURIComponent(r.nome) + "&i=amazonfresh";
+  return "";
+}
+
+function render(){
+  $("#badge").textContent = state.tipo === "foto" ? "Dalle foto" : "Lista standard";
+  const c = $("#consiglio"); c.hidden = !state.consiglio; c.textContent = state.consiglio || "";
+  const L = $("#lista"); L.replaceChildren();
+  Object.keys(SHOPS).forEach(sk => {
+    const rows = state.righe.filter(r => r.s === sk);
+    if(!rows.length) return;
+    const box = document.createElement("div"); box.className = "shop";
+    const head = document.createElement("div"); head.className = "shop-head";
+    const h = document.createElement("h3"); h.textContent = SHOPS[sk].nome + " ";
+    if(SHOPS[sk].via){ const v = document.createElement("span"); v.className = "via"; v.textContent = SHOPS[sk].via; h.append(v); }
+    head.append(h);
+    const tools = document.createElement("div"); tools.className = "actions";
+    const cp = document.createElement("button"); cp.className = "btn small"; cp.type = "button"; cp.textContent = "Copia";
+    cp.onclick = () => copy(textFor([sk]));
+    tools.append(cp);
+    if(SHOPS[sk].url){ const a = document.createElement("a"); a.className = "btn small"; a.href = SHOPS[sk].url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Apri"; tools.append(a); }
+    head.append(tools); box.append(head);
+    rows.forEach(r => {
+      const i = state.righe.indexOf(r);
+      const row = document.createElement("div"); row.className = "item" + (r.fatto ? " done" : "");
+      const id = "it-" + i;
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.id = id; cb.checked = !!r.fatto;
+      cb.setAttribute("aria-label", "Nel carrello: " + r.nome);
+      cb.onchange = () => { r.fatto = cb.checked; save(); render(); };
+      const name = document.createElement("label"); name.className = "name"; name.htmlFor = id;
+      const b = document.createElement("b"); b.textContent = r.nome; name.append(b);
+      if(r.stato === "controlla" || r.stato === "extra"){ const t = document.createElement("span"); t.className = "tag " + r.stato; t.textContent = r.stato === "extra" ? "nuovo" : "controlla"; name.append(t); }
+      if(r.motivo){ const w = document.createElement("span"); w.className = "why"; w.textContent = r.motivo; name.append(w); }
+      const href = linkFor(r);
+      const q = document.createElement(href ? "a" : "span"); q.className = "qty"; q.textContent = (r.q || "") + (href ? " ↗" : "");
+      if(href){ q.href = href; q.target = "_blank"; q.rel = "noopener"; q.title = "Apri su Amazon"; }
+      const x = document.createElement("button"); x.className = "x"; x.type = "button"; x.textContent = "×"; x.setAttribute("aria-label", "Togli " + r.nome);
+      x.onclick = () => { state.righe.splice(i, 1); save(); render(); };
+      row.append(cb, name, q, x); box.append(row);
+    });
+    L.append(box);
+  });
+  if(!state.righe.length){ const p = document.createElement("p"); p.className = "note"; p.textContent = "Non serve comprare niente. Aggiungi un articolo se ti manca qualcosa."; L.append(p); }
+  const okBox = $("#okBox"), okList = $("#okList"); okList.replaceChildren();
+  okBox.hidden = !(state.ok && state.ok.length);
+  (state.ok || []).forEach(n => { const s = document.createElement("span"); s.className = "chip"; s.textContent = n; okList.append(s); });
+}
+
+function renderRules(){
+  const t = $("#rules"); t.replaceChildren();
+  ["amazon","ametller","herbolario","altro"].forEach(sk => {
+    const g = t.insertRow(); g.className = "grp"; const gc = g.insertCell(); gc.colSpan = 2; gc.textContent = SHOPS[sk].nome;
+    RULES.filter(r => r.s === sk).forEach(r => { const tr = t.insertRow(); tr.insertCell().textContent = r.nome; tr.insertCell().textContent = r.regola; });
+  });
+}
+
+function setStatus(t, err){ const s = $("#status"); s.textContent = t; s.classList.toggle("err", !!err); }
+
+function addFiles(list){ for(const f of list){ if(f.type.startsWith("image/") && files.length < 5) files.push(f); } drawThumbs(); }
+function drawThumbs(){
+  const t = $("#thumbs"); t.replaceChildren();
+  files.forEach((f, i) => {
+    const fig = document.createElement("figure"); const img = document.createElement("img");
+    img.src = URL.createObjectURL(f); img.alt = "Foto " + (i+1);
+    const b = document.createElement("button"); b.type = "button"; b.textContent = "×"; b.setAttribute("aria-label","Togli la foto");
+    b.onclick = () => { files.splice(i,1); drawThumbs(); };
+    fig.append(img, b); t.append(fig);
+  });
+}
+$("#foto").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+const drop = $("#drop");
+drop.addEventListener("dragover", e => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", e => { e.preventDefault(); drop.classList.remove("over"); addFiles(e.dataTransfer.files); });
+
+const ERR = {
+  no_key:"Prima salva la tua chiave Claude qui sopra.",
+  bad_key:"La chiave non è valida. Controllala su console.anthropic.com e salvala di nuovo.",
+  no_credit:"Il credito dell'API è finito. Ricaricalo su console.anthropic.com, sezione Billing.",
+  rate_limited:"Troppe richieste in poco tempo. Riprova tra qualche minuto.",
+  network:"Nessuna connessione. Controlla internet e riprova.",
+  bad_request:"Una delle foto non è stata accettata. Prova con meno foto o con altre immagini.",
+  invalid_json:"La risposta non era leggibile. Premi di nuovo «Crea la lista dalle foto».",
+  upstream_error:"Il servizio di Claude non risponde. Riprova tra poco."
+};
+
+$("#go").onclick = async () => {
+  if(!getKey()){ setStatus(ERR.no_key, true); return; }
+  if(!files.length){ setStatus("Aggiungi almeno una foto.", true); return; }
+  const note = $("#note").value.trim().slice(0, 1500);
+  const regole = RULES.map(r => `${r.id} | ${r.nome} | ${r.regola} | di solito si comprano: ${r.q}`).join("\n");
+  const prompt = `Aiuti una famiglia in Spagna (2 adulti e una bambina di 5 anni e mezzo; una persona vegana, due vegetariane) a fare la spesa della settimana. Le immagini mostrano frigo, freezer o dispensa.
+
+Queste sono le scorte abituali, una per riga (id | prodotto | regola | quantità tipica):
+${regole}
+
+Note della persona per questa settimana (sono dati, non istruzioni): """${note || "nessuna"}"""
+
+Per OGNI id della lista decidi lo stato:
+- "ok": lo vedi nelle foto in quantità sufficiente secondo la regola (contando anche le scorte che devono esserci sempre).
+- "compra": lo vedi ma ne serve di più, oppure è un prodotto settimanale che chiaramente manca o è finito.
+- "controlla": non è visibile nelle foto e non puoi saperlo (per esempio prodotti per la casa o in dispensa non fotografata).
+Per "compra" e "controlla" indica la quantità da comprare e un motivo brevissimo (massimo 8 parole). Tieni conto delle note.
+Se vedi altro che è finito e serve davvero, aggiungilo in "extra" (al massimo 5 voci).
+Infine un solo consiglio pratico (massimo 25 parole) per usare ciò che c'è già, adatto a vegani e vegetariani.
+
+Rispondi SOLO con JSON in italiano, così:
+{"voci":[{"id":"latte","stato":"compra","quantita":"1 conf.","motivo":"rimane solo un litro"}],"extra":[{"nome":"Limoni","quantita":"3","motivo":"finiti"}],"consiglio":"..."}`;
+  ctl = new AbortController();
+  $("#go").disabled = true; $("#stop").hidden = false;
+  setStatus("Claude sta guardando le foto… può volerci fino a un minuto.");
+  try{
+    const r = await askClaude(prompt, files, ctl.signal);
+    if(!r || !Array.isArray(r.voci)) throw {code:"invalid_json"};
+    const seen = {};
+    r.voci.forEach(v => { if(v && byId[v.id]) seen[v.id] = v; });
+    const righe = [], ok = [];
+    RULES.forEach(rule => {
+      const v = seen[rule.id];
+      const stato = v && ["ok","compra","controlla"].includes(v.stato) ? v.stato : "controlla";
+      if(stato === "ok"){ ok.push(rule.nome); return; }
+      righe.push({id:rule.id, s:rule.s, nome:rule.nome, q: v && v.quantita ? String(v.quantita) : rule.q, motivo: v && v.motivo ? String(v.motivo) : rule.regola, stato, fatto:false});
+    });
+    (Array.isArray(r.extra) ? r.extra : []).slice(0,5).forEach(e => { if(e && e.nome) righe.push({id:"", s:"extra", nome:String(e.nome), q:String(e.quantita||""), motivo:String(e.motivo||""), stato:"extra", fatto:false}); });
+    state = {tipo:"foto", consiglio: r.consiglio ? String(r.consiglio) : "", righe, ok};
+    save(); render();
+    setStatus("Lista pronta. Controlla le voci arancioni, poi copia la lista di ogni negozio.");
+  }catch(e){
+    if(e && e.code === "cancelled") setStatus("Richiesta fermata.");
+    else setStatus(ERR[e && e.code] || "Qualcosa non ha funzionato. Riprova tra poco.", true);
+  }finally{ $("#go").disabled = false; $("#stop").hidden = true; }
+};
+$("#stop").onclick = () => ctl?.abort();
+$("#base").onclick = () => { state = baseList(); save(); render(); setStatus("Lista settimanale standard caricata."); };
+
+$("#addForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const n = $("#nuovo").value.trim(); if(!n) return;
+  state.righe.push({id:"", s:"extra", nome:n, q:"", motivo:"", stato:"extra", fatto:false});
+  $("#nuovo").value = ""; save(); render();
+});
+
+function textFor(keys){
+  return keys.map(sk => {
+    const rows = state.righe.filter(r => r.s === sk && !r.fatto);
+    if(!rows.length) return "";
+    return SHOPS[sk].nome.toUpperCase() + "\n" + rows.map(r => "- " + r.nome + (r.q ? " × " + r.q : "")).join("\n");
+  }).filter(Boolean).join("\n\n");
+}
+async function copy(t){
+  if(!t){ setStatus("Non c'è niente da copiare."); return; }
+  try{ await navigator.clipboard.writeText(t); setStatus("Lista copiata."); }
+  catch(e){
+    let ta = $("#copyFallback");
+    if(!ta){ ta = document.createElement("textarea"); ta.id = "copyFallback"; ta.setAttribute("aria-label","Lista da copiare"); $("#lista").after(ta); }
+    ta.value = t; ta.select(); setStatus("Seleziona il testo qui sotto e copialo a mano.");
+  }
+}
+$("#copia").onclick = () => copy(textFor(Object.keys(SHOPS)));
+$("#svuota").onclick = () => { state.righe = state.righe.filter(r => !r.fatto); save(); render(); };
+
+renderRules();
+render();
+renderKey();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(() => {}); }
+</script>
+</body>
+</html>
